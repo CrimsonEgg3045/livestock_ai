@@ -1,0 +1,10 @@
+{
+  "name": "LiveStockAI",
+  "description": "AI-Powered Livestock Health & Identification Platform combining QR animal identification, computer vision disease detection, thermal fever scans, and IoT telemetry.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

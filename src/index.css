@@ -1,0 +1,243 @@
+@import "tailwindcss";
+
+@theme {
+  --color-plum-950: #0c100e;
+  --color-plum-900: #131916;
+  --color-plum-850: #18201b;
+  --color-plum-800: #202a24;
+  --color-plum-750: #29352d;
+  --color-plum-700: #354239;
+  --color-plum-600: #526158;
+  --color-plum-500: #718078;
+  --color-mauve-100: #fbf8ef;
+  --color-mauve-200: #eee9dc;
+  --color-mauve-300: #d8d2c5;
+  --color-mauve-400: #aaa99f;
+  --color-mauve-500: #858a81;
+  --color-mauve-600: #687066;
+  --color-mauve-700: #50584e;
+  --color-mauve-800: #394137;
+  --color-mauve-900: #242b23;
+  --color-agri: #4f9f46;
+  --color-agri-dark: #28652f;
+  --color-agri-medium: #4f9f46;
+  --color-agri-light: #6fbd55;
+  --color-agri-emerald: #83cf5b;
+  --color-agri-bright: #9dde67;
+  --color-agri-hover: #65b84f;
+  --color-coral-fever: #e56f58;
+  --color-emerald-200: #dcf2c8;
+  --color-emerald-300: #bce895;
+  --color-emerald-400: #95d968;
+  --color-emerald-500: #70bf50;
+  --color-emerald-600: #4f9f46;
+  --color-emerald-900: #1d3b23;
+  --color-emerald-950: #112619;
+  --color-teal-400: #84aaa0;
+  --color-teal-500: #638b81;
+  --color-teal-600: #4c7168;
+  --color-purple-300: #c8c1ff;
+  --color-purple-400: #a99df2;
+  --color-purple-500: #8175d8;
+  --color-purple-600: #6559ba;
+  --color-purple-900: #292344;
+  --color-purple-950: #1a172c;
+  --color-rose-200: #f0c3b9;
+  --color-rose-300: #eaa492;
+  --color-rose-400: #dc806a;
+  --color-rose-500: #c95f49;
+  --color-rose-950: #2d1c18;
+  --color-amber-300: #e5c98f;
+  --color-amber-400: #d8b66d;
+  --color-amber-500: #bd934d;
+  --color-amber-950: #2b2419;
+  --color-sky-300: #a9c4c1;
+  --color-sky-400: #82aaa6;
+  --color-sky-500: #608985;
+  --font-sans: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-heading: 'Manrope', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --shadow-glow-green: 0 14px 35px rgba(0, 0, 0, 0.18);
+  --shadow-glow-mauve: 0 14px 35px rgba(0, 0, 0, 0.18);
+  --shadow-glow-red: 0 14px 35px rgba(0, 0, 0, 0.18);
+  --shadow-card-plum: 0 18px 55px rgba(0, 0, 0, 0.22);
+}
+
+:root { color-scheme: dark; background: #0c100e; }
+html { scroll-behavior: smooth; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  background: #0c100e;
+  color: #fbf8ef;
+  font-family: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 18% -10%, rgba(112, 191, 80, 0.09), transparent 32rem),
+    linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+  background-size: auto, 46px 46px, 46px 46px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+button, input, select, textarea { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid #8ab981;
+  outline-offset: 3px;
+}
+img, video, svg { max-width: 100%; }
+h1, h2, h3, h4, .font-heading {
+  font-family: 'Manrope', system-ui, sans-serif;
+  letter-spacing: -0.035em;
+}
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: #171c16; }
+::-webkit-scrollbar-thumb { background: #596557; border: 2px solid #171c16; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #758073; }
+
+.glass-panel {
+  background: linear-gradient(145deg, rgba(28, 36, 31, 0.97), rgba(18, 24, 21, 0.98));
+  border: 1px solid rgba(231, 236, 226, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025), 0 18px 50px rgba(0, 0, 0, 0.18);
+}
+.glass-panel-hover { transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease; }
+.glass-panel-hover:hover { background: linear-gradient(145deg, #202b24, #171e1a); border-color: rgba(149, 217, 104, 0.34); transform: translateY(-2px); }
+
+.pill-badge, .pill-badge-green, .pill-badge-amber, .pill-badge-red {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.68rem;
+  border-radius: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.pill-badge { background: #273026; color: #d8d2c5; border: 1px solid #3e4a3c; }
+.pill-badge-green { background: rgba(95, 135, 95, 0.16); color: #a8cc9f; border: 1px solid rgba(118, 165, 111, 0.38); }
+.pill-badge-amber { background: rgba(180, 130, 58, 0.15); color: #e5bd77; border: 1px solid rgba(202, 152, 75, 0.35); }
+.pill-badge-red { background: rgba(211, 98, 75, 0.13); color: #eea392; border: 1px solid rgba(211, 98, 75, 0.35); }
+
+.btn-primary-agri {
+  background: #8ed45d;
+  color: #10200f;
+  font-weight: 750;
+  border-radius: 0.65rem;
+  padding: 0.68rem 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid #a9e77e;
+  box-shadow: 0 10px 30px rgba(75, 148, 60, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+.btn-primary-agri:hover { background: #a3e372; transform: translateY(-1px); }
+.btn-primary-agri:active { transform: translateY(0); }
+
+.btn-secondary-mauve {
+  background: #20281f;
+  color: #eee9dc;
+  font-weight: 700;
+  border-radius: 0.65rem;
+  padding: 0.68rem 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid #3e4a3c;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.btn-secondary-mauve:hover { background: #2a3429; border-color: #758073; color: #fffdf8; }
+
+.num-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.55rem;
+  background: #273026;
+  color: #aaa99f;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: 1px solid #3e4a3c;
+}
+
+[class*="shadow-[0_0"], [class*="drop-shadow-[0_0"] { box-shadow: none !important; filter: none !important; }
+.animate-pulse:not([class*="rounded-full"]), .animate-scan-line { animation-duration: 4s; }
+
+.auth-shell {
+  background:
+    radial-gradient(circle at 10% 12%, rgba(112, 191, 80, 0.17), transparent 30rem),
+    radial-gradient(circle at 88% 8%, rgba(129, 117, 216, 0.12), transparent 27rem),
+    linear-gradient(135deg, #0c100e 0%, #131916 58%, #101612 100%);
+}
+.auth-card {
+  background: linear-gradient(150deg, rgba(27, 36, 30, 0.98), rgba(16, 22, 19, 0.99));
+  color: #fbf8ef;
+  border: 1px solid rgba(226, 236, 221, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 30px 90px rgba(0, 0, 0, 0.38);
+}
+.google-button-frame {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.7rem;
+  overflow: hidden;
+  background: #111614;
+  border: 1px solid rgba(231, 236, 226, 0.12);
+}
+
+.linear-surface {
+  background:
+    radial-gradient(circle at 17% 0%, rgba(112, 191, 80, 0.14), transparent 34rem),
+    radial-gradient(circle at 86% 12%, rgba(129, 117, 216, 0.09), transparent 26rem),
+    #0c100e;
+}
+
+.linear-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.55rem;
+  color: #d8d2c5;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.035);
+}
+
+.linear-card {
+  background: linear-gradient(150deg, rgba(31, 41, 34, 0.93), rgba(16, 22, 19, 0.97));
+  border: 1px solid rgba(231, 236, 226, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 24px 70px rgba(0, 0, 0, 0.25);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fadeIn { animation: fadeIn 240ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
