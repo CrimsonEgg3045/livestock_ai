@@ -134,7 +134,7 @@ export async function renderGoogleIdentityButton(
   onCredential: (credential: string) => void | Promise<void>,
   width = 320,
 ): Promise<void> {
-  if (!GOOGLE_CLIENT_ID) {
+  if (!isSupabaseConfigured || !GOOGLE_CLIENT_ID) {
     throw new Error('Google sign-in is not configured for this deployment.');
   }
 
@@ -216,6 +216,11 @@ export function mapSupabaseUserToAppUser(sbUser: SupabaseAuthUser, dbProfile?: a
 async function supabaseSignInWithGoogleOAuth(options?: {
   preferPopup?: boolean;
 }): Promise<{ error: string | null; url?: string }> {
+  if (!isSupabaseConfigured) {
+    return {
+      error: 'Supabase is not configured for this deployment. Add VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, and VITE_GOOGLE_CLIENT_ID in Vercel Environment Variables and redeploy.',
+    };
+  }
   try {
     const redirectUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
     
@@ -426,6 +431,14 @@ export async function supabaseSignUp(params: {
   farmName?: string;
   phone?: string;
 }): Promise<{ user: AppUser | null; session: Session | null; error: string | null; confirmationRequired: boolean }> {
+  if (!isSupabaseConfigured) {
+    return {
+      user: null,
+      session: null,
+      error: 'Supabase is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your environment variables.',
+      confirmationRequired: false,
+    };
+  }
   try {
     const { data, error } = await supabase.auth.signUp({
       email: params.email,
@@ -492,6 +505,13 @@ export async function supabaseSignIn(
   email: string,
   password: string
 ): Promise<{ user: AppUser | null; session: Session | null; error: string | null }> {
+  if (!isSupabaseConfigured) {
+    return {
+      user: null,
+      session: null,
+      error: 'Supabase is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your environment variables.',
+    };
+  }
   try {
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
@@ -532,6 +552,12 @@ export async function supabaseSignOut(): Promise<{ error: string | null }> {
  * Send password reset email via Supabase
  */
 export async function supabaseResetPassword(email: string): Promise<{ success: boolean; error: string | null }> {
+  if (!isSupabaseConfigured) {
+    return {
+      success: false,
+      error: 'Supabase is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your environment variables.',
+    };
+  }
   try {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: window.location.origin,
@@ -1230,6 +1256,11 @@ function getLoginHistoryStorageKey(userId?: string): string | null {
 export async function supabaseSignInWithGoogle(options?: {
   preferPopup?: boolean;
 }): Promise<{ error: string | null; url?: string }> {
+  if (!isSupabaseConfigured) {
+    return {
+      error: 'Supabase is not configured for this deployment. Add VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, and VITE_GOOGLE_CLIENT_ID in Vercel Environment Variables and redeploy.',
+    };
+  }
   if (!GOOGLE_CLIENT_ID) return supabaseSignInWithGoogleOAuth(options);
 
   try {
