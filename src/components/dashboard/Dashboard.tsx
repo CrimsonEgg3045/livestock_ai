@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -43,6 +43,15 @@ export const Dashboard: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSpecies, setSelectedSpecies] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
+  const herdSectionRef = useRef<HTMLDivElement>(null);
+
+  const focusHerdStatus = (status: 'all' | 'healthy' | 'observation' | 'critical') => {
+    setSelectedStatus(status);
+    setSelectedSpecies('all');
+    setSearchQuery('');
+    audioAlerts.playChime('click');
+    herdSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const [isImporting, setIsImporting] = useState<boolean>(false);
   const [importStatus, setImportStatus] = useState<{
     type: 'success' | 'error' | 'idle';
@@ -215,7 +224,13 @@ export const Dashboard: React.FC = () => {
       {/* 2. Top Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {/* KPI 1: Total Herd */}
-        <div className="p-6 rounded-3xl bg-gradient-to-br from-plum-900/40 to-plum-950 border border-mauve-500/10 backdrop-blur-xl relative overflow-hidden group hover:border-emerald-500/30 transition-colors">
+        <button
+          type="button"
+          onClick={() => focusHerdStatus('all')}
+          className={`text-left p-6 rounded-3xl bg-gradient-to-br from-plum-900/40 to-plum-950 border backdrop-blur-xl relative overflow-hidden group hover:border-emerald-500/40 hover:-translate-y-0.5 transition-all cursor-pointer ${
+            selectedStatus === 'all' ? 'border-emerald-500/35 ring-1 ring-emerald-500/20' : 'border-mauve-500/10'
+          }`}
+        >
           <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-[50px] group-hover:bg-emerald-500/10 transition-colors pointer-events-none" />
           <div className="flex items-center justify-between mb-4">
             <span className="text-xs font-bold text-mauve-400 uppercase tracking-widest">{t('Total Herd Size')}</span>
@@ -228,10 +243,16 @@ export const Dashboard: React.FC = () => {
             <TrendingUp className="w-3.5 h-3.5" />
             <span>{t('100% Tagged & Scannable')}</span>
           </div>
-        </div>
+        </button>
 
         {/* KPI 2: Average Health Score */}
-        <div className="p-6 rounded-3xl bg-gradient-to-br from-plum-900/40 to-plum-950 border border-emerald-500/20 backdrop-blur-xl shadow-[0_0_20px_rgba(52,211,153,0.05)] relative overflow-hidden">
+        <button
+          type="button"
+          onClick={() => focusHerdStatus('healthy')}
+          className={`text-left p-6 rounded-3xl bg-gradient-to-br from-plum-900/40 to-plum-950 border backdrop-blur-xl shadow-[0_0_20px_rgba(52,211,153,0.05)] relative overflow-hidden hover:border-emerald-400/50 hover:-translate-y-0.5 transition-all cursor-pointer ${
+            selectedStatus === 'healthy' ? 'border-emerald-400/60 ring-1 ring-emerald-400/30' : 'border-emerald-500/20'
+          }`}
+        >
           <div className="absolute bottom-0 right-0 w-32 h-32 bg-emerald-500/10 blur-[50px] pointer-events-none" />
           <div className="flex items-center justify-between mb-4 relative z-10">
             <span className="text-xs font-bold text-emerald-400/80 uppercase tracking-widest">{t('Herd Health Score')}</span>
@@ -246,10 +267,16 @@ export const Dashboard: React.FC = () => {
           <p className="text-xs text-mauve-300 font-medium relative z-10">
             <span className="text-emerald-400">{healthyCount} {t('healthy')}</span>, {observationCount} {t('observation')}
           </p>
-        </div>
+        </button>
 
         {/* KPI 3: Under Observation */}
-        <div className="p-6 rounded-3xl bg-gradient-to-br from-plum-900/40 to-plum-950 border border-amber-500/20 backdrop-blur-xl relative overflow-hidden group hover:border-amber-500/40 transition-colors">
+        <button
+          type="button"
+          onClick={() => focusHerdStatus('observation')}
+          className={`text-left p-6 rounded-3xl bg-gradient-to-br from-plum-900/40 to-plum-950 border backdrop-blur-xl relative overflow-hidden group hover:border-amber-500/50 hover:-translate-y-0.5 transition-all cursor-pointer ${
+            selectedStatus === 'observation' ? 'border-amber-400/60 ring-1 ring-amber-400/30' : 'border-amber-500/20'
+          }`}
+        >
           <div className="absolute top-1/2 right-0 -translate-y-1/2 w-32 h-32 bg-amber-500/5 blur-[50px] group-hover:bg-amber-500/10 transition-colors pointer-events-none" />
           <div className="flex items-center justify-between mb-4">
             <span className="text-xs font-bold text-amber-500/80 uppercase tracking-widest">{t('Under Observation')}</span>
@@ -261,10 +288,16 @@ export const Dashboard: React.FC = () => {
           <p className="text-xs text-amber-200/50 font-medium">
             {quarantineCount > 0 ? `${quarantineCount} ${t('in isolation stall')}` : t('Requires daily checkup')}
           </p>
-        </div>
+        </button>
 
         {/* KPI 4: Critical Alerts */}
-        <div className="p-6 rounded-3xl bg-gradient-to-br from-plum-900/40 to-plum-950 border border-rose-500/30 backdrop-blur-xl shadow-[0_0_20px_rgba(244,63,94,0.1)] relative overflow-hidden group hover:border-rose-500/50 transition-colors">
+        <button
+          type="button"
+          onClick={() => focusHerdStatus('critical')}
+          className={`text-left p-6 rounded-3xl bg-gradient-to-br from-plum-900/40 to-plum-950 border backdrop-blur-xl shadow-[0_0_20px_rgba(244,63,94,0.1)] relative overflow-hidden group hover:border-rose-500/60 hover:-translate-y-0.5 transition-all cursor-pointer ${
+            selectedStatus === 'critical' ? 'border-rose-400/70 ring-1 ring-rose-400/30' : 'border-rose-500/30'
+          }`}
+        >
           <div className="absolute top-0 left-0 w-32 h-32 bg-rose-500/10 blur-[50px] pointer-events-none" />
           <div className="flex items-center justify-between mb-4 relative z-10">
             <span className="text-xs font-bold text-rose-400 uppercase tracking-widest">{t('Critical Alerts')}</span>
@@ -276,25 +309,7 @@ export const Dashboard: React.FC = () => {
           <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-300 bg-rose-500/10 inline-flex px-2 py-1 rounded-md relative z-10">
             <span>{t('Immediate vet triage assigned')}</span>
           </div>
-        </div>
-      </div>
-
-      {/* 3. Live IoT Sensor Ticker Strip */}
-      <div className="relative p-5 rounded-3xl bg-gradient-to-r from-emerald-950/40 via-plum-900/40 to-plum-900/40 border border-emerald-500/20 backdrop-blur-md flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden">
-        <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500 shadow-[0_0_10px_rgba(52,211,153,1)]" />
-        
-        <div className="flex items-center gap-4 pl-2">
-          <div className="relative flex-shrink-0">
-            <div className="w-3.5 h-3.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" />
-            <div className="w-3.5 h-3.5 rounded-full bg-emerald-400 absolute inset-0 animate-ping opacity-75" />
-          </div>
-          <div>
-            <p className="text-sm font-bold text-white tracking-wide">{t('Live Telemetry Feed')}</p>
-            <p className="text-xs text-emerald-200/60 mt-0.5">
-              {t('Receiving multi-point vital packets via LoRaWAN / BLE Mesh (every 4s).')}
-            </p>
-          </div>
-        </div>
+        </button>
       </div>
 
       {/* 4. Active Urgent Alerts Panel (if any) */}
@@ -382,7 +397,7 @@ export const Dashboard: React.FC = () => {
       )}
 
       {/* 5. Animal Filter & Search Bar */}
-      <div className="space-y-4">
+      <div ref={herdSectionRef} className="space-y-4 scroll-mt-24">
         <div className="flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center">
           {/* Search Input */}
           <div className="relative flex-1">

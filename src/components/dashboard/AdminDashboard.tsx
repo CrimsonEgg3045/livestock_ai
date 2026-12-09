@@ -103,16 +103,24 @@ export const AdminDashboard: React.FC = () => {
 
       {/* 2. Top Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="glass-panel p-5 rounded-2xl space-y-2 border border-purple-500/30">
+        <button
+          type="button"
+          onClick={() => navigateTo('dashboard')}
+          className="text-left glass-panel p-5 rounded-2xl space-y-2 border border-purple-500/30 hover:border-purple-400/60 hover:-translate-y-0.5 transition-all cursor-pointer"
+        >
           <div className="flex items-center justify-between text-xs text-mauve-400">
             <span className="font-bold uppercase tracking-wider">{t('Registered Animals')}</span>
             <Activity className="w-4 h-4 text-purple-400" />
           </div>
           <div className="text-3xl font-heading font-black text-white">{totalAnimals}</div>
           <div className="text-[11px] text-mauve-400">{t('Across 6 active species cohorts')}</div>
-        </div>
+        </button>
 
-        <div className={`glass-panel p-5 rounded-2xl space-y-2 border ${isSupabaseConnected ? 'border-emerald-500/30' : 'border-rose-500/30'}`}>
+        <button
+          type="button"
+          onClick={() => setActiveAdminTab('audit')}
+          className={`text-left glass-panel p-5 rounded-2xl space-y-2 border hover:-translate-y-0.5 transition-all cursor-pointer ${isSupabaseConnected ? 'border-emerald-500/30 hover:border-emerald-400/60' : 'border-rose-500/30 hover:border-rose-400/60'}`}
+        >
           <div className="flex items-center justify-between text-xs text-mauve-400">
             <span className="font-bold uppercase tracking-wider">{t('Supabase Status')}</span>
             <Database className={`w-4 h-4 ${isSupabaseConnected ? 'text-emerald-400' : 'text-rose-400'}`} />
@@ -124,25 +132,33 @@ export const AdminDashboard: React.FC = () => {
           <div className="text-[11px] text-mauve-400 font-mono">
             {isSupabaseConnected ? t('Database schema verified') : t('Check DB migration / connection')}
           </div>
-        </div>
+        </button>
 
-        <div className="glass-panel p-5 rounded-2xl space-y-2 border border-amber-500/30">
+        <button
+          type="button"
+          onClick={() => navigateTo('vet-portal')}
+          className="text-left glass-panel p-5 rounded-2xl space-y-2 border border-amber-500/30 hover:border-amber-400/60 hover:-translate-y-0.5 transition-all cursor-pointer"
+        >
           <div className="flex items-center justify-between text-xs text-mauve-400">
             <span className="font-bold uppercase tracking-wider">{t('Active Vet Cases')}</span>
             <AlertTriangle className="w-4 h-4 text-amber-400" />
           </div>
           <div className="text-3xl font-heading font-black text-amber-300">{activeCasesCount}</div>
           <div className="text-[11px] text-mauve-400">{criticalCount} {t('critical triage cases')}</div>
-        </div>
+        </button>
 
-        <div className="glass-panel p-5 rounded-2xl space-y-2 border border-mauve-500/30">
+        <button
+          type="button"
+          onClick={() => navigateTo('vet-portal')}
+          className="text-left glass-panel p-5 rounded-2xl space-y-2 border border-mauve-500/30 hover:border-emerald-400/50 hover:-translate-y-0.5 transition-all cursor-pointer"
+        >
           <div className="flex items-center justify-between text-xs text-mauve-400">
             <span className="font-bold uppercase tracking-wider">{t('Booked Visits')}</span>
             <Calendar className="w-4 h-4 text-mauve-300" />
           </div>
           <div className="text-3xl font-heading font-black text-white">{appointments.length}</div>
           <div className="text-[11px] text-emerald-400">{t('Persisted in Supabase')}</div>
-        </div>
+        </button>
       </div>
 
       {/* 3. Navigation Tabs */}
