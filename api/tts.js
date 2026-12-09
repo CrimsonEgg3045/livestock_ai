@@ -1,6 +1,11 @@
 const MAX_TEXT_LENGTH = 1500;
 const MAX_REQUESTS_PER_MINUTE = 15;
-const TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts'];
+const TTS_MODELS = [
+  'gemini-3.8-flash-lite-tts',
+  'gemini-3.8-flash-tts',
+  'gemini-2.5-flash-preview-tts',
+  'gemini-3.1-flash-tts-preview',
+];
 const requestsByClient = new Map();
 
 export const config = {

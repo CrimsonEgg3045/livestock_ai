@@ -195,6 +195,7 @@ export const VetChatbotWidget: React.FC = () => {
   const [isSending, setIsSending] = useState(false);
   const [voiceState, setVoiceState] = useState<'idle' | 'listening' | 'recording'>('idle');
   const [playingMsgId, setPlayingMsgId] = useState<string | null>(null);
+  const [loadingTtsId, setLoadingTtsId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -203,6 +204,8 @@ export const VetChatbotWidget: React.FC = () => {
   const audioChunksRef = useRef<Blob[]>([]);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const speechBaseTextRef = useRef<string>('');
+  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+  const audioCacheRef = useRef<Record<string, string>>({});
   const ttsActiveRef = useRef<boolean>(false);
 
   const activeLangMeta = LANGUAGES.find((l) => l.code === language) || LANGUAGES[0];
@@ -216,7 +219,13 @@ export const VetChatbotWidget: React.FC = () => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    if (audioPlayerRef.current) {
+      audioPlayerRef.current.pause();
+      audioPlayerRef.current.src = '';
+      audioPlayerRef.current = null;
+    }
     setPlayingMsgId(null);
+    setLoadingTtsId(null);
   };
 
   useEffect(() => {
@@ -230,23 +239,11 @@ export const VetChatbotWidget: React.FC = () => {
     };
   }, []);
 
-  const handleToggleSpeak = (msgId: string, rawText: string) => {
-    if (playingMsgId === msgId) {
-      stopAudioPlayback();
-      return;
-    }
-
-    stopAudioPlayback();
-    setErrorMsg(null);
-    const spokenText = stripMarkdownAndLatex(rawText);
-    if (!spokenText) return;
-
+  const speakWithBrowserFallback = (msgId: string, spokenText: string, targetLocale: string): boolean => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setErrorMsg(t('Audio playback failed.'));
-      return;
+      return false;
     }
 
-    const targetLocale = detectSpeechLocale(spokenText, language);
     const shortLang = targetLocale.split('-')[0].toLowerCase();
     const voices = window.speechSynthesis.getVoices();
     const fallbackShort = shortLang === 'bho' ? 'hi' : shortLang === 'as' || shortLang === 'or' ? 'bn' : shortLang;
@@ -255,7 +252,6 @@ export const VetChatbotWidget: React.FC = () => {
       voices.find((v) => v.lang.toLowerCase().startsWith(`${shortLang}-`) || v.lang.toLowerCase() === shortLang) ||
       voices.find((v) => v.lang.toLowerCase().startsWith(`${fallbackShort}-`) || v.lang.toLowerCase() === fallbackShort);
 
-    // Split into sentence chunks so browser speech starts immediately and doesn't stall on long replies
     const chunks = spokenText
       .split(/(?<=[.!?।॥\n])\s+/)
       .map((c) => c.trim())
@@ -289,6 +285,79 @@ export const VetChatbotWidget: React.FC = () => {
     };
 
     speakNext(0);
+    return true;
+  };
+
+  const handleToggleSpeak = async (msgId: string, rawText: string) => {
+    if (playingMsgId === msgId || loadingTtsId === msgId) {
+      stopAudioPlayback();
+      return;
+    }
+
+    stopAudioPlayback();
+    setErrorMsg(null);
+    const spokenText = stripMarkdownAndLatex(rawText);
+    if (!spokenText) return;
+
+    const targetLocale = detectSpeechLocale(spokenText, language);
+    const shortLang = targetLocale.split('-')[0].toLowerCase();
+
+    // 1. Primary: Gemini 3.8 Flash-Lite TTS (/api/tts with backend model fallbacks)
+    try {
+      let audioDataUri = audioCacheRef.current[msgId];
+      if (!audioDataUri) {
+        setLoadingTtsId(msgId);
+        const response = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: spokenText, language: shortLang }),
+        });
+
+        const rawResp = await response.text();
+        let parsed: any = {};
+        try {
+          parsed = rawResp ? JSON.parse(rawResp) : {};
+        } catch {
+          throw new Error(rawResp || `HTTP ${response.status}`);
+        }
+
+        if (!response.ok || parsed.error || !parsed?.data?.audioData) {
+          throw new Error(typeof parsed.error === 'string' ? t(parsed.error) : t('Audio playback failed.'));
+        }
+
+        const mimeType = parsed.data.mimeType || 'audio/wav';
+        audioDataUri = `data:${mimeType};base64,${parsed.data.audioData}`;
+        audioCacheRef.current[msgId] = audioDataUri;
+      }
+
+      setLoadingTtsId(null);
+      const audio = new Audio(audioDataUri);
+      audioPlayerRef.current = audio;
+      audio.onended = () => {
+        if (audioPlayerRef.current === audio) {
+          audioPlayerRef.current = null;
+        }
+        setPlayingMsgId(null);
+      };
+      audio.onerror = () => {
+        if (audioPlayerRef.current === audio) {
+          audioPlayerRef.current = null;
+        }
+        setPlayingMsgId(null);
+        if (!speakWithBrowserFallback(msgId, spokenText, targetLocale)) {
+          setErrorMsg(t('Audio playback failed.'));
+        }
+      };
+      setPlayingMsgId(msgId);
+      await audio.play();
+    } catch (err: unknown) {
+      setLoadingTtsId(null);
+      setPlayingMsgId(null);
+      // 2. Fallback: browser-native Web Speech Synthesis
+      if (!speakWithBrowserFallback(msgId, spokenText, targetLocale)) {
+        setErrorMsg(err instanceof Error ? err.message : t('Audio playback failed.'));
+      }
+    }
   };
 
   const stopAllVoice = () => {
@@ -553,6 +622,7 @@ export const VetChatbotWidget: React.FC = () => {
                 type="button"
                 onClick={() => {
                   stopAudioPlayback();
+                  audioCacheRef.current = {};
                   setMessages([]);
                   setErrorMsg(null);
                 }}
@@ -591,7 +661,12 @@ export const VetChatbotWidget: React.FC = () => {
                   className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300 hover:text-emerald-200 px-2 py-0.5 rounded-lg bg-plum-950/60 border border-mauve-500/20 transition-colors"
                   title={playingMsgId === 'greeting' ? t('Stop audio') : t('Listen')}
                 >
-                  {playingMsgId === 'greeting' ? (
+                  {loadingTtsId === 'greeting' ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span>{t('Loading audio...')}</span>
+                    </>
+                  ) : playingMsgId === 'greeting' ? (
                     <>
                       <Square className="w-3 h-3 fill-current" />
                       <span>{t('Stop audio')}</span>
@@ -628,7 +703,12 @@ export const VetChatbotWidget: React.FC = () => {
                           className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300 hover:text-emerald-200 px-2 py-0.5 rounded-lg bg-plum-950/60 border border-mauve-500/20 transition-colors"
                           title={playingMsgId === msg.id ? t('Stop audio') : t('Listen')}
                         >
-                          {playingMsgId === msg.id ? (
+                          {loadingTtsId === msg.id ? (
+                            <>
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                              <span>{t('Loading audio...')}</span>
+                            </>
+                          ) : playingMsgId === msg.id ? (
                             <>
                               <Square className="w-3 h-3 fill-current" />
                               <span>{t('Stop audio')}</span>
