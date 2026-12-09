@@ -104,11 +104,6 @@ export const LandingPage: React.FC = () => {
             {/* Micro Highlights */}
             <div className="flex items-center gap-8 pt-8 border-t border-mauve-500/20">
               <div>
-                <span className="block font-mono font-bold text-2xl text-emerald-400">99.2%</span>
-                <span className="text-xs text-mauve-400 font-medium">{t('Tag Accuracy')}</span>
-              </div>
-              <div className="w-px h-10 bg-mauve-500/20" />
-              <div>
                 <span className="block font-mono font-bold text-2xl text-white">48<span className="text-lg text-mauve-400 ml-1">{t('hrs')}</span></span>
                 <span className="text-xs text-mauve-400 font-medium">{t('Early Detection')}</span>
               </div>
@@ -143,29 +138,6 @@ export const LandingPage: React.FC = () => {
                     {t('CONF:')} 94%
                   </span>
                 </div>
-              </div>
-
-              {/* Clean Bottom Info Bar (no overlaps!) */}
-              <div className="absolute bottom-4 left-4 right-4 p-4 rounded-xl bg-[#0e1411]/88 backdrop-blur-md border border-white/10 flex items-center justify-between shadow-lg">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-agri/20 border border-emerald-400/30 flex items-center justify-center">
-                    <Activity className="w-5 h-5 text-emerald-400" />
-                  </div>
-                  <div>
-                    <h3 className="font-heading font-bold text-sm text-white">{t('Holstein Cow #8902')}</h3>
-                    <p className="text-[11px] text-mauve-300 font-medium">{t('Real-time biometrics active')}</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => {
-                    selectAnimal('LST-8902');
-                    navigateTo('animal-detail');
-                  }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-colors text-xs font-bold"
-                >
-                  <span>{t('View Vitals')}</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
               </div>
             </div>
 
