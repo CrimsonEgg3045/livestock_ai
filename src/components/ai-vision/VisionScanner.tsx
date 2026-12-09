@@ -148,7 +148,7 @@ const SAMPLE_PRESETS: SamplePreset[] = [
     name: 'Jersey Cow - Acute Mammary Edema & Severe Dehydration',
     species: 'Dairy Cattle',
     targetAnimalId: 'LST-3291',
-    imageUrl: '/assets/jersey-cow-field.webp',
+    imageUrl: '/assets/jersey-cow.jpg',
     bcsScore: 2.75,
     overallScore: 48,
     lamenessRisk: 'moderate',
