@@ -68,6 +68,7 @@ export default defineConfig(({ mode }) => {
         configureServer(server) {
           mountLocalApi(server.middlewares, '/api/analyze-livestock-image', './api/analyze-livestock-image.js');
           mountLocalApi(server.middlewares, '/api/chat', './api/chat.js');
+          mountLocalApi(server.middlewares, '/api/tts', './api/tts.js');
         },
       },
     ],

@@ -10,6 +10,7 @@ import {
   RotateCcw,
   ShieldAlert,
   AlertCircle,
+  Volume2,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { LANGUAGES, LanguageCode } from '../../data/translations';
@@ -155,6 +156,37 @@ function renderFormattedMessage(text: string): React.ReactNode {
   );
 }
 
+function stripMarkdownAndLatex(text: string): string {
+  return text
+    .replace(/#{1,6}\s*/g, '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\$\$([^$]+)\$\$/g, (_, expr) => formatLatexSegment(expr))
+    .replace(/\$([^$\n]+)\$/g, (_, expr) => formatLatexSegment(expr))
+    .replace(/\\\(([^)]+)\\\)/g, (_, expr) => formatLatexSegment(expr))
+    .replace(/\\\[([^\]]+)\\\]/g, (_, expr) => formatLatexSegment(expr))
+    .replace(/^[-*•]\s+/gm, '')
+    .replace(/\n{2,}/g, '\n')
+    .trim();
+}
+
+function detectSpeechLocale(text: string, fallbackCode: LanguageCode): string {
+  if (/[\u0B00-\u0B7F]/.test(text)) return 'or-IN';
+  if (/[\u0980-\u09FF]/.test(text)) return /[\u09F0\u09F1]/.test(text) ? 'as-IN' : 'bn-IN';
+  if (/[\u0A00-\u0A7F]/.test(text)) return 'pa-IN';
+  if (/[\u0A80-\u0AFF]/.test(text)) return 'gu-IN';
+  if (/[\u0B80-\u0BFF]/.test(text)) return 'ta-IN';
+  if (/[\u0C00-\u0C7F]/.test(text)) return 'te-IN';
+  if (/[\u0C80-\u0CFF]/.test(text)) return 'kn-IN';
+  if (/[\u0D00-\u0D7F]/.test(text)) return 'ml-IN';
+  if (/[\u0600-\u06FF\u0750-\u077F]/.test(text)) return 'ur-IN';
+  if (/[\u0900-\u097F]/.test(text)) {
+    return fallbackCode === 'mr' ? 'mr-IN' : fallbackCode === 'bho' ? 'bho-IN' : 'hi-IN';
+  }
+  return SPEECH_LOCALE_MAP[fallbackCode] || 'en-IN';
+}
+
 export const VetChatbotWidget: React.FC = () => {
   const { t, language } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
@@ -162,6 +194,8 @@ export const VetChatbotWidget: React.FC = () => {
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [voiceState, setVoiceState] = useState<'idle' | 'listening' | 'recording'>('idle');
+  const [playingMsgId, setPlayingMsgId] = useState<string | null>(null);
+  const [loadingTtsId, setLoadingTtsId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -170,12 +204,27 @@ export const VetChatbotWidget: React.FC = () => {
   const audioChunksRef = useRef<Blob[]>([]);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const speechBaseTextRef = useRef<string>('');
+  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+  const audioCacheRef = useRef<Record<string, string>>({});
 
   const activeLangMeta = LANGUAGES.find((l) => l.code === language) || LANGUAGES[0];
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isSending, isOpen]);
+
+  const stopAudioPlayback = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    if (audioPlayerRef.current) {
+      audioPlayerRef.current.pause();
+      audioPlayerRef.current.src = '';
+      audioPlayerRef.current = null;
+    }
+    setPlayingMsgId(null);
+    setLoadingTtsId(null);
+  };
 
   useEffect(() => {
     return () => {
@@ -184,8 +233,100 @@ export const VetChatbotWidget: React.FC = () => {
         mediaRecorderRef.current.stop();
       }
       mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+      stopAudioPlayback();
     };
   }, []);
+
+  const handleToggleSpeak = async (msgId: string, rawText: string) => {
+    if (playingMsgId === msgId || loadingTtsId === msgId) {
+      stopAudioPlayback();
+      return;
+    }
+
+    stopAudioPlayback();
+    setErrorMsg(null);
+    const spokenText = stripMarkdownAndLatex(rawText);
+    if (!spokenText) return;
+
+    const targetLocale = detectSpeechLocale(spokenText, language);
+    const shortLang = targetLocale.split('-')[0].toLowerCase();
+
+    // 1. Try browser-native Web Speech Synthesis when a matching OS/browser voice exists
+    if (
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window &&
+      !['or', 'as', 'bho'].includes(shortLang)
+    ) {
+      const voices = window.speechSynthesis.getVoices();
+      const matchedVoice =
+        voices.find((v) => v.lang.toLowerCase() === targetLocale.toLowerCase()) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith(`${shortLang}-`) || v.lang.toLowerCase() === shortLang);
+
+      if (matchedVoice) {
+        const utterance = new SpeechSynthesisUtterance(spokenText);
+        utterance.voice = matchedVoice;
+        utterance.lang = matchedVoice.lang;
+        utterance.rate = 0.98;
+        utterance.onend = () => setPlayingMsgId(null);
+        utterance.onerror = () => setPlayingMsgId(null);
+        setPlayingMsgId(msgId);
+        window.speechSynthesis.speak(utterance);
+        return;
+      }
+    }
+
+    // 2. Fallback to Gemini Neural TTS (/api/tts) for regional languages or devices without native voices
+    try {
+      let audioDataUri = audioCacheRef.current[msgId];
+      if (!audioDataUri) {
+        setLoadingTtsId(msgId);
+        const response = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: spokenText, language: shortLang }),
+        });
+
+        const rawResp = await response.text();
+        let parsed: any = {};
+        try {
+          parsed = rawResp ? JSON.parse(rawResp) : {};
+        } catch {
+          throw new Error(rawResp || `HTTP ${response.status}`);
+        }
+
+        if (!response.ok || parsed.error || !parsed?.data?.audioData) {
+          throw new Error(typeof parsed.error === 'string' ? t(parsed.error) : t('Audio playback failed.'));
+        }
+
+        const mimeType = parsed.data.mimeType || 'audio/wav';
+        audioDataUri = `data:${mimeType};base64,${parsed.data.audioData}`;
+        audioCacheRef.current[msgId] = audioDataUri;
+      }
+
+      setLoadingTtsId(null);
+      const audio = new Audio(audioDataUri);
+      audioPlayerRef.current = audio;
+      audio.onended = () => {
+        if (audioPlayerRef.current === audio) {
+          audioPlayerRef.current = null;
+        }
+        setPlayingMsgId(null);
+      };
+      audio.onerror = () => {
+        if (audioPlayerRef.current === audio) {
+          audioPlayerRef.current = null;
+        }
+        setPlayingMsgId(null);
+        setErrorMsg(t('Audio playback failed.'));
+      };
+      setPlayingMsgId(msgId);
+      await audio.play();
+    } catch (err: unknown) {
+      setLoadingTtsId(null);
+      setPlayingMsgId(null);
+      setErrorMsg(err instanceof Error ? err.message : t('Audio playback failed.'));
+    }
+  };
 
   const stopAllVoice = () => {
     try {
@@ -448,6 +589,8 @@ export const VetChatbotWidget: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
+                  stopAudioPlayback();
+                  audioCacheRef.current = {};
                   setMessages([]);
                   setErrorMsg(null);
                 }}
@@ -477,8 +620,33 @@ export const VetChatbotWidget: React.FC = () => {
 
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
-            <div className="p-3.5 rounded-2xl rounded-tl-sm bg-plum-900/80 border border-mauve-500/20 text-xs text-mauve-100 leading-relaxed max-w-[90%]">
-              {greetingText}
+            <div className="p-3.5 rounded-2xl rounded-tl-sm bg-plum-900/80 border border-mauve-500/20 text-xs text-mauve-100 leading-relaxed max-w-[90%] space-y-2">
+              <p>{greetingText}</p>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => handleToggleSpeak('greeting', greetingText)}
+                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300 hover:text-emerald-200 px-2 py-0.5 rounded-lg bg-plum-950/60 border border-mauve-500/20 transition-colors"
+                  title={playingMsgId === 'greeting' ? t('Stop audio') : t('Listen')}
+                >
+                  {loadingTtsId === 'greeting' ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span>{t('Loading audio...')}</span>
+                    </>
+                  ) : playingMsgId === 'greeting' ? (
+                    <>
+                      <Square className="w-3 h-3 fill-current" />
+                      <span>{t('Stop audio')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="w-3 h-3" />
+                      <span>{t('Listen')}</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             {messages.map((msg) => (
@@ -490,10 +658,41 @@ export const VetChatbotWidget: React.FC = () => {
                   className={`p-3.5 rounded-2xl text-xs leading-relaxed max-w-[88%] ${
                     msg.role === 'user'
                       ? 'bg-emerald-500 text-plum-950 font-semibold rounded-tr-sm whitespace-pre-wrap'
-                      : 'bg-plum-900/80 border border-mauve-500/20 text-mauve-100 rounded-tl-sm'
+                      : 'bg-plum-900/80 border border-mauve-500/20 text-mauve-100 rounded-tl-sm space-y-2'
                   }`}
                 >
-                  {msg.role === 'assistant' ? renderFormattedMessage(msg.text) : msg.text}
+                  {msg.role === 'assistant' ? (
+                    <>
+                      {renderFormattedMessage(msg.text)}
+                      <div className="flex justify-end pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSpeak(msg.id, msg.text)}
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300 hover:text-emerald-200 px-2 py-0.5 rounded-lg bg-plum-950/60 border border-mauve-500/20 transition-colors"
+                          title={playingMsgId === msg.id ? t('Stop audio') : t('Listen')}
+                        >
+                          {loadingTtsId === msg.id ? (
+                            <>
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                              <span>{t('Loading audio...')}</span>
+                            </>
+                          ) : playingMsgId === msg.id ? (
+                            <>
+                              <Square className="w-3 h-3 fill-current" />
+                              <span>{t('Stop audio')}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Volume2 className="w-3 h-3" />
+                              <span>{t('Listen')}</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    msg.text
+                  )}
                 </div>
               </div>
             ))}
