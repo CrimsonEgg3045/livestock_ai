@@ -58,6 +58,103 @@ function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
+function formatLatexSegment(expr: string): string {
+  return expr
+    .replace(/\\times/g, '×')
+    .replace(/\\div/g, '÷')
+    .replace(/\\pm/g, '±')
+    .replace(/\\approx/g, '≈')
+    .replace(/\\leq/g, '≤')
+    .replace(/\\geq/g, '≥')
+    .replace(/\\neq/g, '≠')
+    .replace(/\\rightarrow|\\to/g, '→')
+    .replace(/\\circ/g, '°')
+    .replace(/\\degree/g, '°')
+    .replace(/\^\\circ/g, '°')
+    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1)/($2)')
+    .replace(/\\text\{([^}]+)\}/g, '$1')
+    .replace(/\\mathrm\{([^}]+)\}/g, '$1')
+    .replace(/[{}]/g, '')
+    .trim();
+}
+
+function renderInlineFormatted(text: string): React.ReactNode[] {
+  const tokenRegex = /(\$\$[^$]+\$\$|\$[^$\n]+\$|\\\([^)]+\\\)|\\\[[^\]]+\\\]|\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g;
+  const parts = text.split(tokenRegex);
+
+  return parts.map((part, idx) => {
+    if (!part) return null;
+    if (part.startsWith('$$') && part.endsWith('$$')) {
+      return (
+        <span key={idx} className="block my-1.5 px-2.5 py-1.5 rounded-lg bg-plum-950/80 border border-mauve-500/20 font-mono text-emerald-300 text-[11px]">
+          {formatLatexSegment(part.slice(2, -2))}
+        </span>
+      );
+    }
+    if ((part.startsWith('$') && part.endsWith('$')) || (part.startsWith('\\(') && part.endsWith('\\)')) || (part.startsWith('\\[') && part.endsWith('\\]'))) {
+      const inner = part.slice(part.startsWith('$') ? 1 : 2, part.endsWith('$') ? -1 : -2);
+      return (
+        <span key={idx} className="font-mono text-emerald-300 bg-plum-950/60 px-1 rounded">
+          {formatLatexSegment(inner)}
+        </span>
+      );
+    }
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={idx} className="font-bold text-white">{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith('*') && part.endsWith('*')) {
+      return <em key={idx} className="italic text-mauve-200">{part.slice(1, -1)}</em>;
+    }
+    if (part.startsWith('`') && part.endsWith('`')) {
+      return <code key={idx} className="font-mono text-[11px] bg-plum-950/80 text-emerald-300 px-1 py-0.5 rounded">{part.slice(1, -1)}</code>;
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function renderFormattedMessage(text: string): React.ReactNode {
+  const lines = text.split(/\r?\n/);
+  return (
+    <div className="space-y-1.5">
+      {lines.map((line, i) => {
+        const trimmed = line.trim();
+        if (!trimmed) return <div key={i} className="h-1" />;
+
+        const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+        if (headingMatch) {
+          return (
+            <h4 key={i} className="font-heading font-bold text-emerald-300 text-xs pt-1">
+              {renderInlineFormatted(headingMatch[2])}
+            </h4>
+          );
+        }
+
+        const bulletMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+        if (bulletMatch) {
+          return (
+            <div key={i} className="flex items-start gap-2 pl-1">
+              <span className="text-emerald-400 mt-0.5">•</span>
+              <span className="flex-1">{renderInlineFormatted(bulletMatch[1])}</span>
+            </div>
+          );
+        }
+
+        const numberedMatch = trimmed.match(/^(\d+\.)\s+(.+)$/);
+        if (numberedMatch) {
+          return (
+            <div key={i} className="flex items-start gap-2 pl-1">
+              <span className="text-emerald-400 font-bold shrink-0">{numberedMatch[1]}</span>
+              <span className="flex-1">{renderInlineFormatted(numberedMatch[2])}</span>
+            </div>
+          );
+        }
+
+        return <p key={i}>{renderInlineFormatted(line)}</p>;
+      })}
+    </div>
+  );
+}
+
 export const VetChatbotWidget: React.FC = () => {
   const { t, language } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
@@ -390,13 +487,13 @@ export const VetChatbotWidget: React.FC = () => {
                 className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`p-3.5 rounded-2xl text-xs leading-relaxed whitespace-pre-wrap max-w-[88%] ${
+                  className={`p-3.5 rounded-2xl text-xs leading-relaxed max-w-[88%] ${
                     msg.role === 'user'
-                      ? 'bg-emerald-500 text-plum-950 font-semibold rounded-tr-sm'
+                      ? 'bg-emerald-500 text-plum-950 font-semibold rounded-tr-sm whitespace-pre-wrap'
                       : 'bg-plum-900/80 border border-mauve-500/20 text-mauve-100 rounded-tl-sm'
                   }`}
                 >
-                  {msg.text}
+                  {msg.role === 'assistant' ? renderFormattedMessage(msg.text) : msg.text}
                 </div>
               </div>
             ))}
