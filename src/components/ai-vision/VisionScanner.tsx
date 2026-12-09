@@ -265,7 +265,13 @@ export const VisionScanner: React.FC = () => {
         }),
       });
 
-      const result = await response.json();
+      const rawText = await response.text();
+      let result: any = {};
+      try {
+        result = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        throw new Error(rawText || `HTTP ${response.status}`);
+      }
       if (!response.ok || result.error) {
         throw new Error(
           typeof result.error === 'string'

@@ -4,6 +4,33 @@ const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
 const requestsByUser = new Map();
 
+export const config = {
+  api: {
+    bodyParser: {
+      sizeLimit: '6mb',
+    },
+  },
+};
+
+function json(response, status, body) {
+  response.status(status).json(body);
+}
+
+function isRateLimited(userId) {
+  const now = Date.now();
+  const windowStart = now - 60_000;
+  const recentRequests = (requestsByUser.get(userId) || []).filter((timestamp) => timestamp >= windowStart);
+
+  if (recentRequests.length >= MAX_REQUESTS_PER_MINUTE) {
+    requestsByUser.set(userId, recentRequests);
+    return true;
+  }
+
+  recentRequests.push(now);
+  requestsByUser.set(userId, recentRequests);
+  return false;
+}
+
 const LANGUAGE_NAMES = {
   en: 'English',
   hi: 'Hindi (Devanagari)',
@@ -113,7 +140,10 @@ export default async function handler(request, response) {
       return json(response, 429, { error: 'Too many analysis requests. Please try again in a minute.' });
     }
 
-    const { imageData, mimeType, species, animalName, language } = request.body || {};
+    const body = typeof request.body === 'string'
+      ? JSON.parse(request.body || '{}')
+      : (request.body || {});
+    const { imageData, mimeType, species, animalName, language } = body;
     if (
       !ALLOWED_MIME_TYPES.has(mimeType)
       || typeof imageData !== 'string'
@@ -185,12 +215,17 @@ Return ONLY valid JSON matching this exact structure (no markdown code fences):
         },
       );
 
-      geminiPayload = await geminiResponse.json();
-      if (geminiResponse.ok && !geminiPayload?.error) {
+      const rawGeminiText = await geminiResponse.text();
+      try {
+        geminiPayload = rawGeminiText ? JSON.parse(rawGeminiText) : null;
+      } catch {
+        geminiPayload = null;
+      }
+      if (geminiResponse.ok && geminiPayload && !geminiPayload?.error) {
         break;
       }
 
-      lastError = geminiPayload?.error?.message || `HTTP ${geminiResponse.status}`;
+      lastError = geminiPayload?.error?.message || rawGeminiText?.slice(0, 200) || `HTTP ${geminiResponse.status}`;
       geminiPayload = null;
       if (geminiResponse.status !== 404 && geminiResponse.status !== 503 && geminiResponse.status !== 429) {
         break;
