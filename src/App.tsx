@@ -7,6 +7,7 @@ import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { OfflineBanner } from './components/common/OfflineBanner';
 import { RoleSwitcherModal } from './components/common/RoleSwitcherModal';
+import { VetChatbotWidget } from './components/common/VetChatbotWidget';
 import { LoginPage } from './components/auth/LoginPage';
 import { Activity, RefreshCw } from 'lucide-react';
 
@@ -167,6 +168,9 @@ const MainApp: React.FC = () => {
 
       {/* Supabase Login Credentials & Audit Center Modal */}
       {isLoginAuditModalOpen ? <Suspense fallback={null}><LoginAuditModal /></Suspense> : null}
+
+      {/* Always-available Multilingual Veterinary Consultant Chatbot */}
+      <VetChatbotWidget />
     </div>
   );
 };
